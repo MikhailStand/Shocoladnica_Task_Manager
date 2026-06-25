@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ app_title }} — задачи</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+  <script defer src="/static/js/app.js"></script>
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-logo small">Ш</div>
+      <div>
+        <b>Шоколадница</b>
+        <span>Учёт поручений</span>
+      </div>
+    </div>
+    <nav>
+      <a href="/dashboard">Главная</a>
+      <a class="active" href="/tasks">Задачи</a>
+      {% if can_manage %}<a href="/employees">Сотрудники</a>{% endif %}
+      {% if can_view_analytics %}<a href="/analytics">Аналитика</a>{% endif %}
+      <a href="/logout">Выйти</a>
+    </nav>
+  </aside>
+
+  <main class="content">
+    <header class="topbar">
+      <div>
+        <h1>Задачи</h1>
+        <p>{% if user.role == 'employee' %}Ваши назначенные поручения{% else %}Создание, назначение и контроль поручений{% endif %}</p>
+      </div>
+      <div class="user-pill">{{ user.username }} · {{ role_labels[user.role] }}</div>
+    </header>
+
+    {% if message %}<div class="alert alert-success">{{ message }}</div>{% endif %}
+
+    <section class="panel">
+      <div class="panel-header">
+        <div>
+          <h2>Фильтры</h2>
+          <p>Можно отобрать задачи по статусу, исполнителю, сроку и приоритету.</p>
+        </div>
+        <a class="btn btn-light" href="/tasks">Сбросить</a>
+      </div>
+      <form method="get" action="/tasks" class="filter-grid">
+        <label>
+          Статус
+          <select name="status">
+            <option value="">Все</option>
+            {% for value, label in status_labels.items() %}
+              <option value="{{ value }}" {% if filters.status == value %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        {% if user.role != 'employee' %}
+        <label>
+          Исполнитель
+          <select name="assignee_id">
+            <option value="">Все</option>
+            {% for employee in employees %}
+              <option value="{{ employee.id }}" {% if filters.assignee_id == employee.id|string %}selected{% endif %}>{{ employee.full_name }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        {% endif %}
+        <label>
+          Приоритет
+          <select name="priority">
+            <option value="">Все</option>
+            {% for value, label in priority_labels.items() %}
+              <option value="{{ value }}" {% if filters.priority == value %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <label>
+          Срок
+          <select name="deadline">
+            <option value="">Все</option>
+            <option value="today" {% if filters.deadline == 'today' %}selected{% endif %}>Сегодня</option>
+            <option value="overdue" {% if filters.deadline == 'overdue' %}selected{% endif %}>Просроченные</option>
+          </select>
+        </label>
+        <button class="btn btn-primary" type="submit">Применить</button>
+      </form>
+    </section>
+
+    {% if can_manage %}
+    <section class="panel">
+      <details open>
+        <summary class="details-title">Создать новое поручение</summary>
+        <form method="post" action="/tasks/create" class="form-grid mt-16">
+          <label class="span-2">
+            Название
+            <input type="text" name="title" placeholder="Например: проверить чистоту зала" required>
+          </label>
+          <label>
+            Исполнитель
+            <select name="assignee_id" required>
+              {% for employee in employees %}
+                <option value="{{ employee.id }}">{{ employee.full_name }} — {{ employee.position }}</option>
+              {% endfor %}
+            </select>
+          </label>
+          <label>
+            Приоритет
+            <select name="priority">
+              {% for value, label in priority_labels.items() %}
+                <option value="{{ value }}" {% if value == 'medium' %}selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </select>
+          </label>
+          <label>
+            Срок выполнения
+            <input type="datetime-local" name="deadline" value="{{ now_input }}" required>
+          </label>
+          <label class="span-2">
+            Описание
+            <textarea name="description" rows="3" placeholder="Подробное описание поручения"></textarea>
+          </label>
+          <button class="btn btn-primary" type="submit">Создать задачу</button>
+        </form>
+      </details>
+    </section>
+    {% endif %}
+
+    <section class="tasks-list">
+      {% for task in tasks %}
+      <article class="task-card">
+        <div class="task-main">
+          <div>
+            <div class="task-meta">
+              <span class="badge status-{{ task.status }}">{{ status_labels[task.status] }}</span>
+              <span class="badge priority-{{ task.priority }}">{{ priority_labels[task.priority] }}</span>
+            </div>
+            <h2>{{ task.title }}</h2>
+            <p>{{ task.description or 'Описание не указано' }}</p>
+            <div class="task-facts">
+              <span><b>Исполнитель:</b> {{ task.assignee.full_name }}</span>
+              <span><b>Срок:</b> {{ format_datetime(task.deadline) }}</span>
+              <span><b>Создал:</b> {{ task.creator.username }}</span>
+            </div>
+          </div>
+
+          <form method="post" action="/tasks/{{ task.id }}/status" class="status-form">
+            <label>
+              Изменить статус
+              <select name="new_status">
+                {% if can_manage %}
+                  {% for value, label in status_labels.items() %}
+                    <option value="{{ value }}" {% if task.status == value %}selected{% endif %}>{{ label }}</option>
+                  {% endfor %}
+                {% else %}
+                  <option value="in_work" {% if task.status == 'in_work' %}selected{% endif %}>В работе</option>
+                  <option value="done" {% if task.status == 'done' %}selected{% endif %}>Выполнена</option>
+                {% endif %}
+              </select>
+            </label>
+            <button class="btn btn-primary" type="submit">Сохранить</button>
+          </form>
+        </div>
+
+        <div class="task-secondary">
+          {% if can_manage %}
+          <details>
+            <summary>Редактировать задачу</summary>
+            <form method="post" action="/tasks/{{ task.id }}/update" class="form-grid mt-16">
+              <label class="span-2">
+                Название
+                <input type="text" name="title" value="{{ task.title }}" required>
+              </label>
+              <label>
+                Исполнитель
+                <select name="assignee_id" required>
+                  {% for employee in employees %}
+                    <option value="{{ employee.id }}" {% if task.assignee_id == employee.id %}selected{% endif %}>{{ employee.full_name }}</option>
+                  {% endfor %}
+                </select>
+              </label>
+              <label>
+                Приоритет
+                <select name="priority">
+                  {% for value, label in priority_labels.items() %}
+                    <option value="{{ value }}" {% if task.priority == value %}selected{% endif %}>{{ label }}</option>
+                  {% endfor %}
+                </select>
+              </label>
+              <label>
+                Срок
+                <input type="datetime-local" name="deadline" value="{{ datetime_input_value(task.deadline) }}" required>
+              </label>
+              <label class="span-2">
+                Описание
+                <textarea name="description" rows="3">{{ task.description }}</textarea>
+              </label>
+              <button class="btn btn-primary" type="submit">Сохранить изменения</button>
+            </form>
+            <form method="post" action="/tasks/{{ task.id }}/delete" class="mt-12 js-confirm" data-confirm="Удалить эту задачу?">
+              <button class="btn btn-danger" type="submit">Удалить задачу</button>
+            </form>
+          </details>
+          {% endif %}
+
+          <details>
+            <summary>Комментарии и история</summary>
+            <form method="post" action="/tasks/{{ task.id }}/comment" class="comment-form mt-16">
+              <textarea name="text" rows="2" placeholder="Добавить комментарий"></textarea>
+              <button class="btn btn-light" type="submit">Добавить</button>
+            </form>
+
+            <div class="timeline">
+              <h4>Комментарии</h4>
+              {% for comment in task.comments|sort(attribute='created_at', reverse=True) %}
+                <div class="timeline-item">
+                  <b>{{ comment.user.username }}</b>
+                  <small>{{ format_datetime(comment.created_at) }}</small>
+                  <p>{{ comment.text }}</p>
+                </div>
+              {% else %}
+                <p class="empty small-empty">Комментариев пока нет</p>
+              {% endfor %}
+            </div>
+
+            <div class="timeline">
+              <h4>История статусов</h4>
+              {% for item in task.status_history|sort(attribute='changed_at', reverse=True) %}
+                <div class="timeline-item">
+                  <b>{{ status_labels[item.old_status] if item.old_status else 'Создание' }} → {{ status_labels[item.new_status] }}</b>
+                  <small>{{ format_datetime(item.changed_at) }} · {{ item.changed_by_user.username if item.changed_by_user else 'система' }}</small>
+                </div>
+              {% else %}
+                <p class="empty small-empty">История пока пустая</p>
+              {% endfor %}
+            </div>
+          </details>
+        </div>
+      </article>
+      {% else %}
+      <div class="panel empty-panel">По выбранным фильтрам задач нет.</div>
+      {% endfor %}
+    </section>
+  </main>
+</body>
+</html>

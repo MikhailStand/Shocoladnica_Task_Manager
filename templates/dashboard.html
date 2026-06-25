@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ app_title }} — главная</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-logo small">Ш</div>
+      <div>
+        <b>Шоколадница</b>
+        <span>Учёт поручений</span>
+      </div>
+    </div>
+    <nav>
+      <a class="active" href="/dashboard">Главная</a>
+      <a href="/tasks">Задачи</a>
+      {% if can_manage %}<a href="/employees">Сотрудники</a>{% endif %}
+      {% if can_view_analytics %}<a href="/analytics">Аналитика</a>{% endif %}
+      <a href="/logout">Выйти</a>
+    </nav>
+  </aside>
+
+  <main class="content">
+    <header class="topbar">
+      <div>
+        <h1>Главная панель</h1>
+        <p>Добро пожаловать, {{ user.employee.full_name if user.employee else user.username }}</p>
+      </div>
+      <div class="user-pill">
+        {{ user.username }} · {{ role_labels[user.role] }}
+      </div>
+    </header>
+
+    <section class="cards-grid">
+      <article class="metric-card">
+        <span>Всего задач</span>
+        <strong>{{ metrics.total }}</strong>
+      </article>
+      <article class="metric-card success">
+        <span>Выполнено</span>
+        <strong>{{ metrics.done }}</strong>
+      </article>
+      <article class="metric-card warning">
+        <span>В работе</span>
+        <strong>{{ metrics.in_work }}</strong>
+      </article>
+      <article class="metric-card danger">
+        <span>Просрочено</span>
+        <strong>{{ metrics.overdue }}</strong>
+      </article>
+      <article class="metric-card">
+        <span>Процент выполнения</span>
+        <strong>{{ metrics.completion_percent }}%</strong>
+      </article>
+    </section>
+
+    <section class="panel">
+      <div class="panel-header">
+        <div>
+          <h2>Ближайшие поручения</h2>
+          <p>Список задач с ближайшим сроком выполнения</p>
+        </div>
+        <a class="btn btn-primary" href="/tasks">Открыть задачи</a>
+      </div>
+
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Задача</th>
+              <th>Исполнитель</th>
+              <th>Срок</th>
+              <th>Приоритет</th>
+              <th>Статус</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for task in tasks %}
+            <tr>
+              <td><b>{{ task.title }}</b><br><small>{{ task.description }}</small></td>
+              <td>{{ task.assignee.full_name }}</td>
+              <td>{{ format_datetime(task.deadline) }}</td>
+              <td><span class="badge priority-{{ task.priority }}">{{ priority_labels[task.priority] }}</span></td>
+              <td><span class="badge status-{{ task.status }}">{{ status_labels[task.status] }}</span></td>
+            </tr>
+            {% else %}
+            <tr><td colspan="5" class="empty">Задач пока нет</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

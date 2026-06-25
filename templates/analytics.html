@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ app_title }} — аналитика</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-logo small">Ш</div>
+      <div>
+        <b>Шоколадница</b>
+        <span>Учёт поручений</span>
+      </div>
+    </div>
+    <nav>
+      <a href="/dashboard">Главная</a>
+      <a href="/tasks">Задачи</a>
+      {% if can_manage %}<a href="/employees">Сотрудники</a>{% endif %}
+      <a class="active" href="/analytics">Аналитика</a>
+      <a href="/logout">Выйти</a>
+    </nav>
+  </aside>
+
+  <main class="content">
+    <header class="topbar">
+      <div>
+        <h1>Аналитика</h1>
+        <p>Базовые показатели выполнения поручений</p>
+      </div>
+      <div class="user-pill">{{ user.username }} · {{ role_labels[user.role] }}</div>
+    </header>
+
+    <section class="cards-grid">
+      <article class="metric-card">
+        <span>Всего задач</span>
+        <strong>{{ summary.total }}</strong>
+      </article>
+      <article class="metric-card success">
+        <span>Выполнено</span>
+        <strong>{{ summary.done }}</strong>
+      </article>
+      <article class="metric-card warning">
+        <span>В работе</span>
+        <strong>{{ summary.in_work }}</strong>
+      </article>
+      <article class="metric-card danger">
+        <span>Просрочено</span>
+        <strong>{{ summary.overdue }}</strong>
+      </article>
+      <article class="metric-card">
+        <span>Новые</span>
+        <strong>{{ summary.new }}</strong>
+      </article>
+      <article class="metric-card">
+        <span>Возвращены</span>
+        <strong>{{ summary.returned }}</strong>
+      </article>
+      <article class="metric-card wide">
+        <span>Процент выполнения</span>
+        <strong>{{ summary.completion_percent }}%</strong>
+        <div class="progress">
+          <div style="width: {{ summary.completion_percent }}%"></div>
+        </div>
+      </article>
+    </section>
+
+    <section class="panel">
+      <div class="panel-header">
+        <div>
+          <h2>Рейтинг сотрудников</h2>
+          <p>Сортировка по количеству выполненных задач</p>
+        </div>
+      </div>
+
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Место</th>
+              <th>Сотрудник</th>
+              <th>Должность</th>
+              <th>Выполнено задач</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for employee, done_count in rating %}
+            <tr>
+              <td>{{ loop.index }}</td>
+              <td><b>{{ employee.full_name }}</b></td>
+              <td>{{ employee.position }}</td>
+              <td>{{ done_count }}</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="4" class="empty">Нет данных для рейтинга</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

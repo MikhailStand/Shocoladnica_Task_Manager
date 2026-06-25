@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ app_title }} — вход</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body class="login-page">
+  <main class="login-wrapper">
+    <section class="login-card">
+      <div class="brand">
+        <div class="brand-logo">Ш</div>
+        <div>
+          <h1>Шоколадница</h1>
+          <p>Контроль поручений сотрудников</p>
+        </div>
+      </div>
+
+      {% if error %}
+      <div class="alert alert-error">{{ error }}</div>
+      {% endif %}
+
+      <form method="post" action="/login" class="form-stack">
+        <label>
+          Логин
+          <input type="text" name="username" placeholder="manager" required autofocus>
+        </label>
+        <label>
+          Пароль
+          <input type="password" name="password" placeholder="manager123" required>
+        </label>
+        <button class="btn btn-primary" type="submit">Войти</button>
+      </form>
+
+      <div class="demo-box">
+        <h3>Тестовые аккаунты</h3>
+        <p><b>Управляющий:</b> manager / manager123</p>
+        <p><b>Администратор:</b> admin / admin123</p>
+        <p><b>Бариста:</b> barista / barista123</p>
+        <p><b>Официант:</b> waiter / waiter123</p>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

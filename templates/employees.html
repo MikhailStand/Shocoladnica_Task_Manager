@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ app_title }} — сотрудники</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+  <script defer src="/static/js/app.js"></script>
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-logo small">Ш</div>
+      <div>
+        <b>Шоколадница</b>
+        <span>Учёт поручений</span>
+      </div>
+    </div>
+    <nav>
+      <a href="/dashboard">Главная</a>
+      <a href="/tasks">Задачи</a>
+      <a class="active" href="/employees">Сотрудники</a>
+      {% if can_view_analytics %}<a href="/analytics">Аналитика</a>{% endif %}
+      <a href="/logout">Выйти</a>
+    </nav>
+  </aside>
+
+  <main class="content">
+    <header class="topbar">
+      <div>
+        <h1>Сотрудники</h1>
+        <p>CRUD сотрудников кофейни и создание учетных записей</p>
+      </div>
+      <div class="user-pill">{{ user.username }} · {{ role_labels[user.role] }}</div>
+    </header>
+
+    {% if message %}<div class="alert alert-success">{{ message }}</div>{% endif %}
+
+    <section class="panel">
+      <details open>
+        <summary class="details-title">Добавить сотрудника</summary>
+        <form method="post" action="/employees/create" class="form-grid mt-16">
+          <label>
+            ФИО
+            <input type="text" name="full_name" placeholder="Иванов Иван Иванович" required>
+          </label>
+          <label>
+            Должность
+            <select name="position" required>
+              {% for position in positions %}
+              <option value="{{ position }}">{{ position }}</option>
+              {% endfor %}
+            </select>
+          </label>
+          <label>
+            Телефон
+            <input type="text" name="phone" placeholder="+7 900 000-00-00">
+          </label>
+          <label>
+            Email
+            <input type="email" name="email" placeholder="employee@example.com">
+          </label>
+          <label>
+            Логин для входа
+            <input type="text" name="username" placeholder="new_employee">
+          </label>
+          <label>
+            Пароль
+            <input type="password" name="password" placeholder="минимум 6 символов">
+          </label>
+          <label>
+            Роль в системе
+            <select name="role">
+              {% for value, label in role_labels.items() %}
+              <option value="{{ value }}" {% if value == 'employee' %}selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </select>
+          </label>
+          <button class="btn btn-primary" type="submit">Добавить</button>
+        </form>
+      </details>
+    </section>
+
+    <section class="panel">
+      <div class="panel-header">
+        <div>
+          <h2>Список сотрудников</h2>
+          <p>Архивация сотрудника скрывает его из новых назначений, но сохраняет историю задач.</p>
+        </div>
+      </div>
+
+      <div class="employees-grid">
+        {% for employee in employees %}
+        <article class="employee-card {% if not employee.is_active %}muted{% endif %}">
+          <div class="employee-head">
+            <div>
+              <h3>{{ employee.full_name }}</h3>
+              <p>{{ employee.position }}</p>
+            </div>
+            {% if employee.is_active %}
+              <span class="badge status-done">Активен</span>
+            {% else %}
+              <span class="badge status-returned">Архив</span>
+            {% endif %}
+          </div>
+
+          <div class="employee-info">
+            <span><b>Телефон:</b> {{ employee.phone or '—' }}</span>
+            <span><b>Email:</b> {{ employee.email or '—' }}</span>
+            <span><b>Логин:</b> {{ employee.user.username if employee.user else 'не создан' }}</span>
+          </div>
+
+          <details>
+            <summary>Редактировать</summary>
+            <form method="post" action="/employees/{{ employee.id }}/update" class="form-grid mt-16">
+              <label>
+                ФИО
+                <input type="text" name="full_name" value="{{ employee.full_name }}" required>
+              </label>
+              <label>
+                Должность
+                <select name="position" required>
+                  {% for position in positions %}
+                  <option value="{{ position }}" {% if employee.position == position %}selected{% endif %}>{{ position }}</option>
+                  {% endfor %}
+                </select>
+              </label>
+              <label>
+                Телефон
+                <input type="text" name="phone" value="{{ employee.phone or '' }}">
+              </label>
+              <label>
+                Email
+                <input type="email" name="email" value="{{ employee.email or '' }}">
+              </label>
+              <label class="checkbox-label">
+                <input type="checkbox" name="is_active" {% if employee.is_active %}checked{% endif %}>
+                Активен
+              </label>
+              <button class="btn btn-primary" type="submit">Сохранить</button>
+            </form>
+            <form method="post" action="/employees/{{ employee.id }}/delete" class="mt-12 js-confirm" data-confirm="Архивировать сотрудника?">
+              <button class="btn btn-danger" type="submit">Архивировать</button>
+            </form>
+          </details>
+        </article>
+        {% else %}
+        <div class="empty">Сотрудники не найдены</div>
+        {% endfor %}
+      </div>
+    </section>
+  </main>
+</body>
+</html>

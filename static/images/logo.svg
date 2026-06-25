@@ -1,0 +1,6 @@
+<svg width="128" height="128" viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect width="128" height="128" rx="32" fill="#6B3F2A"/>
+  <path d="M36 82C36 66 47 58 64 58C81 58 92 66 92 82C92 93 81 101 64 101C47 101 36 93 36 82Z" fill="#FFF8EF"/>
+  <path d="M48 50C48 38 55 30 64 30C73 30 80 38 80 50" stroke="#FFF8EF" stroke-width="9" stroke-linecap="round"/>
+  <text x="64" y="88" text-anchor="middle" font-family="Arial" font-size="42" font-weight="700" fill="#6B3F2A">Ш</text>
+</svg>
